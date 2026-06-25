@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mybackend.mapper.SysNoticeMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.mybackend.entity.SysNotice">
+        <id column="id" property="id"/>
+        <result column="receiver_id" property="receiverId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="is_read" property="isRead"/>
+        <result column="create_time" property="createTime"/>
+        <result column="claim_record_id" property="claimRecordId"/>
+        <result column="receiverName" property="receiverName"/>
+    </resultMap>
+
+    <sql id="columns">
+        n.id,
+        n.receiver_id,
+        n.title,
+        n.content,
+        n.is_read,
+        n.create_time,
+        n.claim_record_id,
+        u.real_name as receiverName
+    </sql>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        select <include refid="columns"/>
+        from sys_notice n
+                 left join sys_user u on u.id = n.receiver_id
+        where n.receiver_id = #{receiverId}
+        order by n.create_time desc
+        limit #{page.offset}, #{page.pageSize}
+    </select>
+
+    <select id="countByReceiver" resultType="java.lang.Long">
+        select count(*)
+        from sys_notice n
+        where n.receiver_id = #{receiverId}
+    </select>
+
+    <select id="selectById" resultType="com.example.mybackend.entity.SysNotice">
+        select <include refid="columns"/>
+        from sys_notice n
+                 left join sys_user u on u.id = n.receiver_id
+        where n.id = #{id}
+        limit 1
+    </select>
+
+    <select id="selectByClaimRecordId" resultType="com.example.mybackend.entity.SysNotice">
+        select <include refid="columns"/>
+        from sys_notice n
+                 left join sys_user u on u.id = n.receiver_id
+        where n.claim_record_id = #{claimRecordId}
+        limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_notice(receiver_id, title, content, is_read, claim_record_id)
+        values (#{receiverId}, #{title}, #{content}, #{isRead}, #{claimRecordId})
+    </insert>
+
+    <update id="updateReadStatus">
+        update sys_notice
+        set is_read = #{isRead}
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from sys_notice
+        where id = #{id}
+    </delete>
+
+</mapper>

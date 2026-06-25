@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mybackend.mapper.LostFoundItemMapper">
+
+    <sql id="columns">
+        lf.id,
+        lf.user_id,
+        lf.category_id,
+        lf.title,
+        lf.description,
+        lf.location,
+        lf.image_path,
+        lf.type,
+        lf.status,
+        lf.publish_time,
+        c.category_name,
+        u.real_name as publisherName,
+        u.phone as publisherPhone,
+        (
+            select count(1)
+            from claim_record cr
+            where cr.item_id = lf.id
+        ) as claimCount
+    </sql>
+
+    <select id="selectList" resultType="com.example.mybackend.entity.LostFoundItem">
+        select <include refid="columns"/>
+        from lost_found_item lf
+                 left join item_category c on c.id = lf.category_id
+                 left join sys_user u on u.id = lf.user_id
+        <where>
+            <if test="item.title != null and item.title != ''">
+                and lf.title like concat('%', #{item.title}, '%')
+            </if>
+            <if test="item.type != null">
+                and lf.type = #{item.type}
+            </if>
+            <if test="item.status != null">
+                and lf.status = #{item.status}
+            </if>
+            <if test="item.status == null">
+                and lf.status != 2
+            </if>
+            <if test="item.categoryId != null">
+                and lf.category_id = #{item.categoryId}
+            </if>
+            <if test="item.location != null and item.location != ''">
+                and lf.location like concat('%', #{item.location}, '%')
+            </if>
+        </where>
+        order by lf.publish_time desc
+    </select>
+
+    <select id="selectPage" resultType="com.example.mybackend.entity.LostFoundItem">
+        select <include refid="columns"/>
+        from lost_found_item lf
+                 left join item_category c on c.id = lf.category_id
+                 left join sys_user u on u.id = lf.user_id
+        <where>
+            <if test="item.title != null and item.title != ''">
+                and lf.title like concat('%', #{item.title}, '%')
+            </if>
+            <if test="item.type != null">
+                and lf.type = #{item.type}
+            </if>
+            <if test="item.status != null">
+                and lf.status = #{item.status}
+            </if>
+            <if test="item.status == null">
+                and lf.status != 2
+            </if>
+            <if test="item.categoryId != null">
+                and lf.category_id = #{item.categoryId}
+            </if>
+            <if test="item.location != null and item.location != ''">
+                and lf.location like concat('%', #{item.location}, '%')
+            </if>
+        </where>
+        order by lf.publish_time desc
+        limit #{page.offset}, #{page.pageSize}
+    </select>
+
+    <select id="selectById" resultType="com.example.mybackend.entity.LostFoundItem">
+        select <include refid="columns"/>
+        from lost_found_item lf
+                 left join item_category c on c.id = lf.category_id
+                 left join sys_user u on u.id = lf.user_id
+        where lf.id = #{id}
+        limit 1
+    </select>
+
+    <select id="selectExpiredItems" resultType="com.example.mybackend.entity.LostFoundItem">
+        select id, user_id, title
+        from lost_found_item
+        where status = 0
+          and publish_time &lt;= #{expireBefore}
+    </select>
+
+    <select id="countByItem" resultType="long">
+        select count(1)
+        from lost_found_item lf
+        <where>
+            <if test="item.title != null and item.title != ''">
+                and lf.title like concat('%', #{item.title}, '%')
+            </if>
+            <if test="item.type != null">
+                and lf.type = #{item.type}
+            </if>
+            <if test="item.status != null">
+                and lf.status = #{item.status}
+            </if>
+            <if test="item.status == null">
+                and lf.status != 2
+            </if>
+            <if test="item.categoryId != null">
+                and lf.category_id = #{item.categoryId}
+            </if>
+            <if test="item.location != null and item.location != ''">
+                and lf.location like concat('%', #{item.location}, '%')
+            </if>
+        </where>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into lost_found_item(user_id, category_id, title, description, location, image_path, type, status)
+        values (#{userId}, #{categoryId}, #{title}, #{description}, #{location}, #{imagePath}, #{type}, #{status})
+    </insert>
+
+    <update id="update">
+        update lost_found_item
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="imagePath != null">image_path = #{imagePath},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        update lost_found_item
+        set status = #{status}
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from lost_found_item
+        where id = #{id}
+    </delete>
+
+    <select id="countByTitleAndUser" resultType="java.lang.Long">
+        select count(1)
+        from lost_found_item
+        where title = #{title}
+          and user_id = #{userId}
+    </select>
+
+</mapper>

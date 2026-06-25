@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mybackend.mapper.ClaimRecordMapper">
+
+    <sql id="columns">
+        cr.id,
+        cr.item_id,
+        cr.claimant_id,
+        cr.proof,
+        cr.status,
+        cr.apply_time,
+        cr.audit_time,
+        li.title as itemTitle,
+        cu.real_name as claimantName,
+        pu.real_name as publisherName,
+        pu.phone as publisherPhone
+    </sql>
+
+    <select id="selectPage" resultType="com.example.mybackend.entity.ClaimRecord">
+        select <include refid="columns"/>
+        from claim_record cr
+                 left join lost_found_item li on li.id = cr.item_id
+                 left join sys_user cu on cu.id = cr.claimant_id
+                 left join sys_user pu on pu.id = li.user_id
+        <where>
+            <if test="record.itemId != null">
+                and cr.item_id = #{record.itemId}
+            </if>
+            <if test="record.claimantId != null">
+                and cr.claimant_id = #{record.claimantId}
+            </if>
+            <if test="record.status != null">
+                and cr.status = #{record.status}
+            </if>
+        </where>
+        order by cr.apply_time desc
+        limit #{page.offset}, #{page.pageSize}
+    </select>
+
+    <select id="selectById" resultType="com.example.mybackend.entity.ClaimRecord">
+        select <include refid="columns"/>
+        from claim_record cr
+                 left join lost_found_item li on li.id = cr.item_id
+                 left join sys_user cu on cu.id = cr.claimant_id
+                 left join sys_user pu on pu.id = li.user_id
+        where cr.id = #{id}
+        limit 1
+    </select>
+
+    <select id="selectByItemAndClaimant" resultType="com.example.mybackend.entity.ClaimRecord">
+        select <include refid="columns"/>
+        from claim_record cr
+                 left join lost_found_item li on li.id = cr.item_id
+                 left join sys_user cu on cu.id = cr.claimant_id
+                 left join sys_user pu on pu.id = li.user_id
+        where cr.item_id = #{itemId}
+          and cr.claimant_id = #{claimantId}
+        <if test="excludeStatus != null">
+            and cr.status != #{excludeStatus}
+        </if>
+        order by cr.apply_time desc
+        limit 1
+    </select>
+
+    <select id="countPendingByItem" resultType="long">
+        select count(1)
+        from claim_record
+        where item_id = #{itemId}
+          and status = 0
+    </select>
+
+    <select id="countByClaimant" resultType="long">
+        select count(1)
+        from claim_record
+        <where>
+            <if test="claimantId != null">
+                and claimant_id = #{claimantId}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectPendingPage" resultType="com.example.mybackend.entity.ClaimRecord">
+        select <include refid="columns"/>
+        from claim_record cr
+                 left join lost_found_item li on li.id = cr.item_id
+                 left join sys_user cu on cu.id = cr.claimant_id
+                 left join sys_user pu on pu.id = li.user_id
+        where cr.status = 0
+        order by cr.apply_time asc
+        limit #{page.offset}, #{page.pageSize}
+    </select>
+
+    <select id="countAllPending" resultType="long">
+        select count(1) from claim_record where status = 0
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into claim_record(item_id, claimant_id, proof, status)
+        values (#{itemId}, #{claimantId}, #{proof}, #{status})
+    </insert>
+
+    <update id="update">
+        update claim_record
+        set status = #{status},
+            audit_time = now()
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from claim_record
+        where id = #{id}
+    </delete>
+
+</mapper>
